@@ -39,13 +39,11 @@ export function errorHandler(err, req, res, next) {
       },
     });
   const known = err instanceof ApiError;
-  const status = known
-    ? err.status
-    : err.type === "entity.parse.failed"
-      ? 400
-      : err.type === "entity.too.large"
-        ? 413
-        : 500;
+  const bodyErrors = {
+    "entity.parse.failed": 400, "request.aborted": 400, "request.size.invalid": 400,
+    "entity.too.large": 413, "encoding.unsupported": 415, "charset.unsupported": 415
+  };
+  const status = known ? err.status : (bodyErrors[err.type] ?? 500);
   res.status(status).json({
     error: {
       code: known ? err.code : "REQUEST_FAILED",

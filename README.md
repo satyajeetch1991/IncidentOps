@@ -20,8 +20,8 @@ From the repository root in PowerShell:
 
 ```powershell
 npm ci
-Copy-Item server/.env.example server/.env
-Copy-Item client/.env.example client/.env
+if (!(Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
+if (!(Test-Path client/.env)) { Copy-Item client/.env.example client/.env }
 ```
 
 Set the following values in the local environment files. Generate a random secret locally, for example with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Keep it on the server.
@@ -76,6 +76,17 @@ npm run build
 ```
 
 Vitest and Supertest start an ephemeral single-node MongoDB replica set. The integration suite always obtains its URI from its own fixture and never reads MONGODB_URI. The first run needs network access for the MongoDB binary. The GitHub Actions workflow runs the same checks. See [actual local results](docs/testing-report.md).
+
+### Browser verification
+
+Run the cross-origin end-to-end check from the repository root. It starts a disposable MongoDB replica set, seeds its own administrator, and launches a Vite client plus Express API on loopback. It uses generated passwords and separate browser contexts for the administrator and engineer.
+
+```powershell
+npx playwright install chromium
+npm run test:browser
+```
+
+To use an existing Chrome installation, set `$env:PLAYWRIGHT_CHANNEL = "chrome"` and skip the Chromium download. To use an installed MongoDB binary for either test suite, point `MONGOMS_SYSTEM_BINARY` at the executable. The test process still creates its own temporary database.
 
 ## Deployment
 

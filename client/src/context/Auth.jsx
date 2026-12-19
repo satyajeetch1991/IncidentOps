@@ -17,7 +17,8 @@ export function AuthProvider({ children }) {
     const id = api.interceptors.response.use(
       (r) => r,
       (e) => {
-        if (e.response?.status === 401 && e.config?.headers?.Authorization)
+        const sentToken = e.config?.headers?.Authorization;
+        if (e.response?.status === 401 && sentToken && sentToken === api.defaults.headers.common.Authorization)
           clear();
         return Promise.reject(e);
       },

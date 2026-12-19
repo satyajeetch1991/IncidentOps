@@ -229,6 +229,48 @@ it("commits exactly one competing edit and matching audit record", async () => {
   expect(r.body.data.filter((a) => a.type === "EDITED")).toHaveLength(1);
 });
 it("invalidates tokens on logout", async () => {
+  await call("patch","/users/me",engineer).send({name:"Updated Engineer"}).expect(200);
+  const own=await call("get","/users/"+ownerId,engineer).expect(200);
+  expect(own.body.data.name).toBe("Updated Engineer");
+  expect(own.body.data).not.toHaveProperty("sessionVersion");
   await call("post", "/auth/logout", engineer).expect(200);
   await call("get", "/auth/me", engineer).expect(401);
+});
+
+it("validates database IDs and reports missing resources consistently", async () => {
+  const missing = new mongoose.Types.ObjectId().toString();
+  for (const group of ["incidents", "services", "users"]) {
+    const invalid = await call("get", "/"+group+"/invalid", admin).expect(400);
+    expect(invalid.body.error.code).toBe("INVALID_INPUT");
+    const absent = await call("get", "/"+group+"/"+missing, admin).expect(404);
+    expect(absent.body.error.code).toBe("NOT_FOUND");
+  }
+  await call("get","/services/"+service,admin).expect(200);
+});
+
+it("returns bounded JSON parser errors, health and browser response headers", async () => {
+  const health=await api.get("/api/v1/health").expect(200);
+  expect(health.body.data.status).toBe("ok");
+  expect(health.headers["x-content-type-options"]).toBe("nosniff");
+  const preflight=await api.options("/api/v1/incidents").set("Origin","http://localhost:5173")
+    .set("Access-Control-Request-Method","POST").set("Access-Control-Request-Headers","authorization,content-type").expect(204);
+  expect(preflight.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+  const malformed=await api.post("/api/v1/auth/login").type("json").send("{").expect(400);
+  expect(malformed.body.error.code).toBe("REQUEST_FAILED");
+  await api.post("/api/v1/auth/login").set("Content-Type","application/json; charset=iso-8859-1").send("{}").expect(415);
+  await api.post("/api/v1/auth/login").send({email:"x".repeat(33000)}).expect(413);
+});
+
+it("persists required unique indexes, hashes and date-typed creation fields",async ()=>{
+  const collections=await mongoose.connection.db.listCollections().toArray();
+  expect(collections.map(c=>c.name)).toEqual(expect.arrayContaining(["users","services","incidents","comments","activitylogs","counters"]));
+  for(const [collection,field] of [["users","email"],["services","name"],["incidents","incidentId"]]){
+    const indexes=await mongoose.connection.db.collection(collection).indexes();
+    expect(indexes.some(i=>i.unique && i.key[field]===1)).toBe(true);
+  }
+  const user=await User.findById(ownerId).select("+passwordHash");
+  expect(user.passwordHash).toMatch(/^\$2[aby]\$/);
+  const record=await Incident.findById(incident._id);
+  expect(record.createdAt).toBeInstanceOf(Date);
+  expect(record.updatedAt).toBeInstanceOf(Date);
 });

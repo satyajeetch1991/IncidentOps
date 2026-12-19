@@ -47,4 +47,4 @@ Example report body:
 }
 ```
 
-Validation failures return 400, expired credentials 401, forbidden writes 403, missing resources 404, stale versions or unavailable references 409, oversized bodies 413, rate limits 429, and the reserved lifecycle engine 503. Failed status actions leave the incident and its audit trail untouched.
+Validation failures return 400, expired credentials 401, forbidden writes 403, missing resources 404, stale versions or unavailable references 409, oversized bodies 413, unsupported request encodings 415, rate limits 429, and the reserved lifecycle engine 503. Failed status actions leave the incident and its audit trail untouched.

@@ -9,20 +9,20 @@
     "seed:admin": "node scripts/seed-admin.js"
   },
   "dependencies": {
-    "express": "^5.1.0",
-    "mongoose": "^8.12.0",
-    "zod": "^3.24.2",
     "bcryptjs": "^3.0.2",
-    "jsonwebtoken": "^9.0.2",
-    "helmet": "^8.0.0",
     "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.24.15",
     "morgan": "^1.10.0",
-    "dotenv": "^16.4.7"
+    "zod": "^3.24.2"
   },
   "devDependencies": {
-    "vitest": "^3.0.9",
+    "mongodb-memory-server": "^10.1.4",
     "supertest": "^7.0.0",
-    "mongodb-memory-server": "^10.1.4"
+    "vitest": "^3.0.9"
   }
 }

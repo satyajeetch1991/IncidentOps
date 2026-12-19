@@ -51,7 +51,7 @@ export function authRoutes(secret, limiter) {
       const u = await User.findOne({ email: input.email }).select(
         "+passwordHash +sessionVersion",
       );
-      if (!u?.active || !(await bcrypt.compare(input.password, u.passwordHash)))
+      if (!u?.active || Buffer.byteLength(input.password) > 72 || !(await bcrypt.compare(input.password, u.passwordHash)))
         fail(401, "INVALID_LOGIN", "Invalid email or password");
       return session(u);
     }),
