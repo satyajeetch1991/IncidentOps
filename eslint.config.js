@@ -1,7 +1,14 @@
 import globals from "globals";
 import react from "eslint-plugin-react";
 export default [
-  { ignores: ["**/node_modules/**", "**/dist/**", "**/coverage/**"] },
+  {
+    ignores: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/.vite/**",
+      "**/coverage/**",
+    ],
+  },
   {
     files: ["**/*.{js,jsx}"],
     plugins: { react },

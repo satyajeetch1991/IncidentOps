@@ -38,7 +38,7 @@ services.patch(
       (await Service.findByIdAndUpdate(
         id.parse(req.params.id),
         { $set: changes },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       )) || fail(404, "NOT_FOUND", "Service not found")
     );
   }),

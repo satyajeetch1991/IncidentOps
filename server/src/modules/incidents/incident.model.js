@@ -47,7 +47,26 @@ const historySchema = (fields) => {
 };
 export const Activity = mongoose.model(
   "ActivityLog",
-  historySchema({ type: { type: String, required: true }, details: String }),
+  historySchema({
+    type: { type: String, required: true },
+    details: String,
+    previousSla: {
+      type: new mongoose.Schema(
+        {
+          severity: String,
+          cycleStartedAt: Date,
+          deadline: Date,
+          resolvedAt: Date,
+          closedAt: Date,
+          remainingMs: Number,
+          breached: Boolean,
+          compliant: Boolean,
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
+  }),
 );
 export const Comment = mongoose.model(
   "Comment",

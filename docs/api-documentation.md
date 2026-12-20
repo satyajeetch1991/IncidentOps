@@ -19,10 +19,10 @@ Base path `/api/v1`. JSON requests and responses. Success wraps the payload in `
 | PATCH /services/:id          | Admin only, any of name, description, active                                       |
 | POST /incidents              | title, description, service, category, severity. Returns created OPEN report, 201  |
 | GET /incidents               | Filtered queue. Returns items, page, limit, total                                  |
-| GET /incidents/:id           | Details with service, reporter and assigned engineer names                         |
+| GET /incidents/:id           | Details with service, reporter, assignee, availableTargets and sla                         |
 | PATCH /incidents/:id         | version and any creation fields. Admin, reporter or assigned engineer              |
 | PATCH /incidents/:id/assign  | Admin only. version and assignedEngineer                                           |
-| PATCH /incidents/:id/status  | version, status, optional reason, resolutionSummary, rootCause. See Code0 contract |
+| PATCH /incidents/:id/status  | version, status, optional reason, resolutionSummary, rootCause. See lifecycle contract |
 | GET /incidents/:id/activity  | Oldest-first backend audit records with actor                                      |
 | GET /incidents/:id/comments  | Oldest-first comments with author                                                  |
 | POST /incidents/:id/comments | body, 1–3000 characters, returns 201                                               |
@@ -47,4 +47,6 @@ Example report body:
 }
 ```
 
-Validation failures return 400, expired credentials 401, forbidden writes 403, missing resources 404, stale versions or unavailable references 409, oversized bodies 413, unsupported request encodings 415, rate limits 429, and the reserved lifecycle engine 503. Failed status actions leave the incident and its audit trail untouched.
+Validation failures return 400, expired credentials 401, forbidden writes 403, missing resources 404, stale versions or unavailable references 409, oversized bodies 413, unsupported request encodings 415, and rate limits 429. Failed status actions leave the incident and its audit trail untouched.
+
+The incident detail payload includes `availableTargets: string[]` and `sla: {remainingMs, breached, compliant}`. Negative remainingMs indicates a breach. Active records have null compliance. Missing historical samples have null measurements. Reopening and severity-change activity may include a previousSla snapshot.

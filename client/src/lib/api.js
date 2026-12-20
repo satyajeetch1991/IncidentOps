@@ -11,8 +11,9 @@ export const errorText = (e) =>
   e.response?.data?.error?.message || e.message || "Request failed";
 export const fetchData = (path, params) =>
   api.get(path, { params }).then((r) => r.data.data);
-export const useData = (path, params) =>
+export const useData = (path, params, options) =>
   useQuery({
+    ...options,
     queryKey: [path, params],
     queryFn: () => fetchData(path, params),
   });

@@ -4,7 +4,7 @@ import { Activity, Comment } from "./incident.model.js";
 import {
   createIncident,
   listIncidents,
-  getIncident,
+  incidentDetail,
   mutateIncident,
   history,
   addComment,
@@ -23,11 +23,8 @@ export const create = endpoint(
 export const list = endpoint((req) =>
   listIncidents(listQuery.parse(req.query)),
 );
-export const detail = endpoint(async (req) =>
-  (await getIncident(req.params.id)).populate(
-    "service assignedEngineer reportedBy",
-    "name active",
-  ),
+export const detail = endpoint((req) =>
+  incidentDetail(req.params.id, req.user),
 );
 const update = (operation, schema) =>
   endpoint((req) =>

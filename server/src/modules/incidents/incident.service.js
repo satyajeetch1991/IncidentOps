@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
+import { activeStatuses } from "../../constants/domain.js";
 import { Incident, Activity, Counter, Comment } from "./incident.model.js";
 import { Service } from "../services/service.model.js";
 import { User } from "../users/user.model.js";
 import { fail } from "../../utils/http.js";
-import { calculateDeadline } from "./incident.sla.js";
-import { validateTransition } from "./incident.lifecycle.js";
+import { calculateDeadline, evaluateSla } from "./incident.sla.js";
+import { validateTransition, availableTargets } from "./incident.lifecycle.js";
 
 export async function getIncident(id, session = null) {
   const item = await Incident.findById(id).session(session);
@@ -28,20 +29,39 @@ const lockEngineer = (id, s) =>
     s,
     "Choose an active engineer",
   );
-const log = (item, actor, type, details, session) =>
-  Activity.create([{ incident: item._id, actor: actor._id, type, details }], {
-    session,
-  });
-function deadline(item) {
-  try {
-    return calculateDeadline({
-      severity: item.severity,
-      cycleStartedAt: item.cycleStartedAt,
-    });
-  } catch (error) {
-    if (error.code === "SLA_PENDING") return null;
-    throw error;
-  }
+const log = (item, actor, type, details, session, previousSla) =>
+  Activity.create(
+    [{ incident: item._id, actor: actor._id, type, details, previousSla }],
+    {
+      session,
+    },
+  );
+function priorSla(item, now) {
+  return {
+    severity: item.severity,
+    cycleStartedAt: item.cycleStartedAt,
+    deadline: item.slaDeadline,
+    resolvedAt: item.resolvedAt,
+    closedAt: item.closedAt,
+    ...evaluateSla(item, now),
+  };
+}
+export async function incidentDetail(id, user) {
+  const item = await getIncident(id);
+  await item.populate(
+    "service assignedEngineer reportedBy",
+    "name active role",
+  );
+  return {
+    ...item.toObject(),
+    sla: evaluateSla(item),
+    availableTargets: availableTargets(
+      { status: item.status, assignedEngineer: item.assignedEngineer?._id },
+      { id: String(user._id), role: user.role },
+      item.assignedEngineer?.active &&
+        item.assignedEngineer.role === "ENGINEER",
+    ),
+  };
 }
 export const createIncident = (input, actor) =>
   mongoose.connection.transaction(async (session) => {
@@ -49,7 +69,7 @@ export const createIncident = (input, actor) =>
     const seq = await Counter.findByIdAndUpdate(
       "incident",
       { $inc: { value: 1 } },
-      { new: true, upsert: true, session },
+      { returnDocument: "after", upsert: true, session },
     );
     const item = new Incident({
       ...input,
@@ -57,7 +77,7 @@ export const createIncident = (input, actor) =>
       incidentId: "INC-" + String(seq.value).padStart(6, "0"),
       cycleStartedAt: new Date(),
     });
-    item.slaDeadline = deadline(item);
+    item.slaDeadline = calculateDeadline(item);
     await item.save({ session });
     await log(item, actor, "CREATED", "Incident reported", session);
     return item;
@@ -105,9 +125,10 @@ export function mutateIncident(id, input, actor, operation) {
           "SEVERITY_CHANGED",
           item.severity + " → " + changes.severity,
           session,
+          priorSla(item, new Date()),
         );
         item.severity = changes.severity;
-        item.slaDeadline = deadline(item);
+        item.slaDeadline = calculateDeadline(item);
       }
       Object.assign(item, changes);
       await log(
@@ -143,6 +164,7 @@ export function mutateIncident(id, input, actor, operation) {
       if (input.status === "ACKNOWLEDGED" || reopened) {
         await lockEngineer(item.assignedEngineer, session);
       }
+      const previousSla = reopened ? priorSla(item, now) : undefined;
       item.status = input.status;
       if (reopened) {
         item.closedAt = null;
@@ -150,7 +172,7 @@ export function mutateIncident(id, input, actor, operation) {
         item.resolutionSummary = "";
         item.rootCause = "";
         item.cycleStartedAt = now;
-        item.slaDeadline = deadline(item);
+        item.slaDeadline = calculateDeadline(item);
       }
       if (item.status === "RESOLVED") {
         item.resolvedAt = now;
@@ -175,6 +197,7 @@ export function mutateIncident(id, input, actor, operation) {
           .filter(Boolean)
           .join(" · "),
         session,
+        previousSla,
       );
     }
     item.increment();
@@ -195,9 +218,19 @@ export async function listIncidents(query) {
   if (sla === "pending") filter.slaDeadline = null;
   else if (sla) {
     filter.slaDeadline = { $ne: null };
+    filter.$and = [
+      {
+        $or: [
+          { status: { $in: activeStatuses } },
+          { resolvedAt: { $type: "date" } },
+        ],
+      },
+    ];
     filter.$expr = {
       [sla === "overdue" ? "$gt" : "$lte"]: [
-        { $ifNull: ["$resolvedAt", "$$NOW"] },
+        {
+          $cond: [{ $in: ["$status", activeStatuses] }, "$$NOW", "$resolvedAt"],
+        },
         "$slaDeadline",
       ],
     };

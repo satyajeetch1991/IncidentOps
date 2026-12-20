@@ -32,7 +32,7 @@ users.patch(
       await User.findByIdAndUpdate(
         req.user._id,
         z.object({ name }).strict().parse(req.body),
-        { new: true },
+        { returnDocument: "after" },
       ),
     ),
   ),
@@ -59,7 +59,7 @@ users.patch(
       const u = await User.findOneAndUpdate(
         { _id: target, role: "ENGINEER" },
         { $set: { active }, $inc: { sessionVersion: 1, referenceVersion: 1 } },
-        { new: true, session },
+        { returnDocument: "after", session },
       );
       if (!u) fail(409, "INVALID_ACCOUNT", "Choose an engineer account");
       if (

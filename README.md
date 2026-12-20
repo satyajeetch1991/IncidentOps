@@ -10,7 +10,9 @@ IncidentOps gives IT administrators and engineers a shared record of manually re
 
 Engineer registration, administrator seeding, login and revocation, protected profiles, service and team management, incident reporting and editing, assignments, personal queues, comments, audit history, server-driven search/filter/sort/pagination, and database-backed analytics.
 
-**Code0 handoff.** Status transitions return 503 until the reserved lifecycle validator is implemented. Creation and severity edits store a pending deadline until the reserved SLA engine is available. Pending deadlines are visible and excluded from SLA compliance. The integration contract defines both functions, test scenarios and existing-record backfill requirements.
+An administrator acknowledges an OPEN report after assignment. An administrator or its assigned engineer can investigate and resolve it with a summary. An administrator closes it or reopens a resolved/closed incident with an active owner and a reason. Reopening starts a new investigation cycle and preserves the previous SLA outcome in history.
+
+Internal resolution targets are P1 2 hours, P2 8 hours, P3 24 hours and P4 72 hours. Reprioritization uses the current cycle start. Exact-deadline resolution counts as compliant. Historical reports created with a null deadline stay visible under the pending filter.
 
 ## Run locally
 
@@ -59,7 +61,8 @@ server/
     modules/{auth,incidents,services,users,analytics}/
     app.js  server.js
   scripts/seed-admin.js
-  tests/integration/platform.test.js
+  tests/{unit,integration}/
+tests/browser/workspace.test.js
 docs/
 .github/workflows/ci.yml
 package.json  package-lock.json
@@ -75,7 +78,7 @@ npm test
 npm run build
 ```
 
-Vitest and Supertest start an ephemeral single-node MongoDB replica set. The integration suite always obtains its URI from its own fixture and never reads MONGODB_URI. The first run needs network access for the MongoDB binary. The GitHub Actions workflow runs the same checks. See [actual local results](docs/testing-report.md).
+Vitest and Supertest start an ephemeral single-node MongoDB replica set. The integration suite always obtains its URI from its own fixture and never reads MONGODB_URI. The first run needs network access for the MongoDB binary. The GitHub Actions workflow runs the same checks. Local verification passed 27 lifecycle tests, 19 SLA tests, 18 integration tests and one cross-role browser test. See [commands, results and scope](docs/testing-report.md).
 
 ### Browser verification
 
@@ -110,4 +113,10 @@ JWTs live in tab memory and expire after one hour. Logout revokes all current se
 - [Testing report](docs/testing-report.md)
 - [Code0 development log template](docs/code0-development-log.md)
 
-Codex assisted with the core implementation, integration tests and documentation. The reserved standalone engines and their dedicated tests belong to Code0. Record 3–5 actual extension activities and review their results independently before submission.
+Codex assisted with the core and five follow-up activities. The developer reported that Code0 was unavailable. The original Code0-specific assessment evidence and independent developer verification remain outstanding.
+
+- [Five Codex activities and independent review checklists](docs/ai-development-log.md)
+- [Technical interview questions and answers](docs/interview-preparation.md)
+- [Security findings and verification](docs/security-review.md)
+
+Demonstration evidence to add after independent review: dashboard screenshot, incident timeline showing a reopened cycle, and the test runner output.

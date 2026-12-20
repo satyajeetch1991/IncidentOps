@@ -7,16 +7,16 @@
     "build": "npm run build -w client",
     "test": "npm test -w server",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:browser": "node --test tests/browser/workspace.test.js"
   },
-  "dependencies": {
-    "zod": "^3.25.76"
-  },
+  "dependencies": {},
   "devDependencies": {
     "concurrently": "^9.1.2",
     "eslint": "^9.20.0",
     "eslint-plugin-react": "^7.37.4",
     "globals": "^16.0.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.5.0"
   },
   "workspaces": [

@@ -7,14 +7,14 @@ The Vite client calls a versioned Express API through Axios. TanStack Query owns
 1. The protected route in client/src/routes/WorkspaceRoutes.jsx renders features/incidents/IncidentForm.jsx. React Hook Form and Zod validate inputs for immediate feedback.
 2. server/src/app.js installs headers, CORS, size and rate limits, then authenticates the caller. incident.routes.js dispatches to incident.controller.js, which validates the body independently using incident.schema.js.
 3. incident.service.js writes to the active service as a transaction guard. A concurrent service deactivation therefore serializes against creation. A counters document allocates an INC number using an atomic increment.
-4. The transaction inserts the incident and its creation activity together. A failure rolls back the number allocation and both inserts. A pending SLA is represented as null.
+4. The transaction inserts the incident and its creation activity together. A failure rolls back the number allocation and both inserts. New incidents receive a severity-based deadline before insertion. Legacy pending deadlines are null.
 5. The client opens the persisted incident and queries its comments and chronological activity. Comments are single inserts, separately attributed to the authenticated actor.
 
 ## Follow reassignment and status changes
 
 Clients send the last seen integer version. The service checks it inside a transaction before changing the incident. The active engineer record is write-locked by incrementing an internal reference version. Account deactivation writes the same document and checks active work in its transaction. Conflicts retry against a fresh snapshot. Concurrent updates based on an older incident version receive 409. Reload and review changes before submitting again.
 
-Only admins assign engineers. Admins, reporters and assignees may edit incident content. All active users share one organization's incident queue. Assignees and admins have access to status controls, with the reserved server validator responsible for the transition rules. Users have no incident deletion or activity mutation endpoint.
+Only admins assign engineers. Admins, reporters and assignees may edit incident content. All active users share one organization's incident queue. Assignees and admins have access to status controls, with the server validator enforcing transition rules. The details endpoint uses the same rules to supply available actions to the client. Users have no incident deletion or activity mutation endpoint.
 
 ## Persistence
 
